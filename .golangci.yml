@@ -1,0 +1,64 @@
+run:
+  timeout: 3m
+
+linters:
+  enable:
+    # --- correctness / bugs ---
+    - gofmt
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - unconvert
+    - misspell
+    # --- design / architecture ---
+    - cyclop      # cyclomatic complexity per function
+    - gocognit    # cognitive complexity (nesting-weighted)
+    - funlen      # function length
+    - nestif      # deeply nested if blocks
+    - dupl        # copy-paste duplication
+    - gocritic    # diagnostic / style / performance checks
+    - unparam     # unused function parameters
+    - goconst     # repeated string literals -> constants
+    - maintidx    # maintainability index
+    - prealloc    # slice preallocation
+  # Opt-in and intentionally NOT enabled — they flag deliberate patterns here:
+  #   gochecknoglobals -> the `defaultRunner` test seam and the `registryTypes` lookup
+  #   ireturn          -> `newRegistry` is a factory that must return the registry interface
+  # Enable them if you want those decisions re-litigated on every change.
+
+linters-settings:
+  cyclop:
+    max-complexity: 15 # `run` orchestrator sits at 12; flags real growth beyond that
+  gocognit:
+    min-complexity: 20
+  funlen:
+    lines: 70
+    statements: 45
+  nestif:
+    min-complexity: 5
+  dupl:
+    threshold: 120
+  errcheck:
+    # Idiomatic fire-and-forget cleanups.
+    exclude-functions:
+      - (io.Closer).Close
+      - os.Remove
+      - (net/http.ResponseWriter).Write
+
+issues:
+  exclude-rules:
+    # Tests exercise many shapes; don't hold them to production complexity/length limits.
+    - path: _test\.go
+      linters:
+        - errcheck
+        - prealloc
+        - funlen
+        - gocognit
+        - cyclop
+        - nestif
+        - dupl
+        - goconst
+        - maintidx
+        - unparam
