@@ -114,6 +114,7 @@ Secrets can come from the environment to keep them out of `argv`:
 | purpose            | flag                  | env                     |
 |--------------------|-----------------------|-------------------------|
 | Palette API key    | `-palette-key`        | `PALETTE_KEY`           |
+| Palette API URL    | `-palette-api`        | `PALETTE_API`           |
 | Harbor/zot user    | `-username`           | `REGISTRY_USERNAME`     |
 | Harbor/zot pass    | `-password`           | `REGISTRY_PASSWORD`     |
 | AWS profile        | `-profile`            | `AWS_PROFILE`           |

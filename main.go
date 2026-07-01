@@ -198,7 +198,7 @@ func parseFlags(args []string) (options, bool, error) {
 	fs.StringVar(&o.registry, "registry", "", "OCI endpoint, e.g. 376129860391.dkr.ecr.us-east-2.amazonaws.com or harbor.example.com (required)")
 	fs.StringVar(&o.region, "region", "", "[ecr] AWS region (default: parsed from -registry)")
 	fs.StringVar(&o.basePath, "base-path", defaultBasePath, "registry repo prefix Palette scans (repo = <base-path>/<packName>)")
-	fs.StringVar(&o.paletteAPI, "palette-api", defaultPaletteAPI, "Palette API base URL")
+	fs.StringVar(&o.paletteAPI, "palette-api", "", fmt.Sprintf("Palette API base URL (or PALETTE_API; default %s)", defaultPaletteAPI))
 	fs.StringVar(&o.paletteKey, "palette-key", "", "Palette API key (or PALETTE_KEY; required unless -skip-sync)")
 	fs.StringVar(&o.regUID, "reg-uid", "", "Palette OCI registry UID to sync (required unless -skip-sync)")
 	fs.StringVar(&o.orasConfig, "oras-config", filepath.Join(userHome(), ".oras", "packsync-auth.json"), "oras auth config path")
@@ -216,11 +216,18 @@ func parseFlags(args []string) (options, bool, error) {
 	return o, showVersion, nil
 }
 
-// applyEnvFallbacks fills unset creds from the environment (keeping secrets out
-// of argv). Explicit flags win; otherwise env creds are preferred over a profile.
+// applyEnvFallbacks fills unset creds/config from the environment (keeping secrets
+// out of argv). Precedence is explicit flag > env > built-in default; env creds
+// are preferred over a profile.
 func (o *options) applyEnvFallbacks() {
 	if o.paletteKey == "" {
 		o.paletteKey = os.Getenv("PALETTE_KEY")
+	}
+	if o.paletteAPI == "" {
+		o.paletteAPI = os.Getenv("PALETTE_API")
+	}
+	if o.paletteAPI == "" {
+		o.paletteAPI = defaultPaletteAPI
 	}
 	if o.username == "" {
 		o.username = os.Getenv("REGISTRY_USERNAME")
