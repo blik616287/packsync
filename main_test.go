@@ -230,6 +230,27 @@ func TestApplyEnvFallbacks(t *testing.T) {
 			t.Fatalf("explicit profile flag should win: %+v", o)
 		}
 	})
+	t.Run("palette-api: flag > env > default", func(t *testing.T) {
+		t.Setenv("PALETTE_API", "https://palette.internal")
+		env := options{}
+		env.applyEnvFallbacks()
+		if env.paletteAPI != "https://palette.internal" {
+			t.Fatalf("env: %q", env.paletteAPI)
+		}
+		flagSet := options{paletteAPI: "https://explicit"}
+		flagSet.applyEnvFallbacks()
+		if flagSet.paletteAPI != "https://explicit" {
+			t.Fatalf("flag should win over env: %q", flagSet.paletteAPI)
+		}
+	})
+	t.Run("palette-api falls back to default", func(t *testing.T) {
+		t.Setenv("PALETTE_API", "")
+		o := options{}
+		o.applyEnvFallbacks()
+		if o.paletteAPI != defaultPaletteAPI {
+			t.Fatalf("default: %q", o.paletteAPI)
+		}
+	})
 }
 
 func TestECRRegistryAuth(t *testing.T) {
