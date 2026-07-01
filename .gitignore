@@ -1,0 +1,15 @@
+# build output
+/packsync
+/dist/
+*.exe
+
+# go test / coverage
+*.test
+*.out
+coverage.txt
+
+# editor / os
+.DS_Store
+*.swp
+.idea/
+.vscode/
