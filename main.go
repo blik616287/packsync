@@ -436,18 +436,42 @@ func (c *client) login(ctx context.Context) error {
 func (c *client) push(ctx context.Context, p pack) error {
 	repo := c.opts.basePath + "/" + p.Name
 	ref := c.ociRef(p)
-	tarball := filepath.Join(os.TempDir(), p.Name+"-"+p.Version+".tar.gz")
-	if _, err := c.run(ctx, "", nil, "tar", "-czf", tarball, "-C", filepath.Dir(p.dir), filepath.Base(p.dir)); err != nil {
+	// The OCI layer title is exactly the file arg given to `oras push`. It MUST be
+	// the BARE "<name>-<version>.tar.gz": Palette pulls packs with oras path-traversal
+	// protection, which REJECTS any absolute/escaping title (e.g. "/tmp/vast-csi-
+	// 2.6.5-4.tar.gz" -> "path traversal disallowed"). That makes the pack undownloadable
+	// and DEADLOCKS the cluster reconcile (the profile install never advances past the
+	// layer). So push from the tarball's own dir with the bare name — never an absolute
+	// path, and never mask it with --disable-path-validation (that only defers the failure
+	// to the puller). Palette's pack scanner also keys off this bare title.
+	base := p.Name + "-" + p.Version + ".tar.gz"
+	dir, err := os.MkdirTemp("", "packsync-")
+	if err != nil {
 		return err
 	}
-	defer os.Remove(tarball)
-
+	defer os.RemoveAll(dir)
+	if _, err := c.run(ctx, "", nil, "tar", "-czf", filepath.Join(dir, base), "-C", filepath.Dir(p.dir), filepath.Base(p.dir)); err != nil {
+		return err
+	}
 	if err := c.reg.ensureRepo(ctx, c.run, repo); err != nil {
 		return err
 	}
-	// --disable-path-validation: the tarball lives in an absolute temp path.
-	if _, err := c.oras(ctx, "push", "--disable-path-validation", ref, tarball); err != nil {
+	// oras resolves the file arg relative to CWD and records it verbatim as the title,
+	// so run the push from `dir` to keep the title bare. push is sequential, so the
+	// transient chdir is safe; restore CWD afterwards.
+	prevWD, err := os.Getwd()
+	if err != nil {
 		return err
+	}
+	if err := os.Chdir(dir); err != nil {
+		return err
+	}
+	_, pushErr := c.oras(ctx, "push", ref, base)
+	if cderr := os.Chdir(prevWD); cderr != nil && pushErr == nil {
+		pushErr = cderr
+	}
+	if pushErr != nil {
+		return pushErr
 	}
 	if _, err := c.oras(ctx, "manifest", "fetch", ref); err != nil {
 		return fmt.Errorf("push verify failed (manifest not fetchable): %w", err)
