@@ -149,4 +149,4 @@ guards against complexity and duplication creep.
 
 ## License
 
-MIT — Copyright (c) 2026 Martin Forde <mforde84@gmail.com> (bliklabs.com). See [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 Martin Forde <mforde84@gmail.com>, [Blik Labs](https://bliklabs.com).
